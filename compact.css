@@ -206,6 +206,9 @@ header:has([data-testid=wa-wordmark]) button { transform: scale(.8); }
   max-width: none !important;
 }
 #main [data-testid=msg-container] div:has(> .copyable-text) { padding: 1px 0 !important; }
+/* big-image link previews pin the bubble to the image width, squeezing the text column */
+#main [data-testid=msg-container] div:has(.copyable-text[data-wr-name]),
+#main .copyable-text[data-wr-name] { width: auto !important; max-width: none !important; }
 
 /* sender avatars + per-group author headers: the line prefix replaces them */
 #main [data-testid=group-chat-profile-picture],
