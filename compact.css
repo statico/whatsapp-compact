@@ -14,6 +14,7 @@
   --wc-muted: #80848e;
   --wc-accent: #7c86ff;
   --wc-time-col: 54px;
+  --wc-gutter: 88px;
   --wc-line-strong: #3a3c42;
   --wc-fs: 14px;    /* everything you read */
   --wc-fs-sm: 12px; /* times, replies, labels, embeds */
@@ -48,7 +49,7 @@ body.dark {
 }
 /* startup splash: the logo shimmer is a 250px box painted in the splash
    color, which shows as grey boxes beside the logo; the logo still pulses */
-#wa_web_initial_startup ::after { content: none !important; }
+#wa_web_initial_startup ::after, [data-testid=wa-web-loading-screen] ::after { content: none !important; }
 body.dark header:has([data-testid=navbar-primary-section]) { background: var(--wc-rail) !important; }
 body.dark #side,
 body.dark #pane-side,
@@ -182,6 +183,11 @@ header:has([data-testid=wa-wordmark]) button { transform: scale(.8); }
   min-height: 40px !important;
 }
 [data-testid=compose-box] * { font-size: var(--wc-fs) !important; line-height: 19px !important; }
+/* reply preview: the quote is one compact line, so WhatsApp's 40px cancel button
+   hung below the panel's overflow and couldn't be seen or clicked */
+#main [data-testid=popup_panel] div:has(> [aria-label=Cancel]) { background: none !important; }
+#main [data-testid=popup_panel] [aria-label=Cancel] { top: -3px !important; bottom: auto !important; width: 24px !important; height: 24px !important; padding: 0 !important; }
+#main [data-testid=popup_panel] [aria-label=Cancel] > div { width: 24px !important; height: 24px !important; padding: 0 !important; margin: 0 !important; }
 
 /* ---------- messages: one flat line each ---------- */
 #main [data-testid^=conv-msg-] { padding: 0 !important; }
@@ -194,6 +200,7 @@ header:has([data-testid=wa-wordmark]) button { transform: scale(.8); }
 #main [data-testid=msg-container] {
   max-width: none !important;
   width: 100% !important;
+  box-sizing: border-box !important;
   margin: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -224,8 +231,11 @@ header:has([data-testid=wa-wordmark]) button { transform: scale(.8); }
   column-gap: 8px;
 }
 #main .copyable-text[data-wr-name]::before,
-#main .copyable-text[data-wr-name]::after { line-height: 19px; }
-#main .copyable-text[data-wr-name]::before {
+#main .copyable-text[data-wr-name]::after,
+#main [data-wr-head]::before,
+#main [data-wr-head]::after { line-height: 19px; }
+#main .copyable-text[data-wr-name]::before,
+#main [data-wr-head]::before {
   content: attr(data-wr-time);
   order: 1;
   width: var(--wc-time-col);
@@ -235,7 +245,8 @@ header:has([data-testid=wa-wordmark]) button { transform: scale(.8); }
   color: var(--wc-muted);
   text-align: right;
 }
-#main .copyable-text[data-wr-name]::after {
+#main .copyable-text[data-wr-name]::after,
+#main [data-wr-head]::after {
   content: attr(data-wr-name);
   order: 2;
   font-size: var(--wc-fs);
@@ -282,12 +293,56 @@ header:has([data-testid=wa-wordmark]) button { transform: scale(.8); }
 #main .copyable-text[data-wr-name]:has([data-testid=media-url-provider]) > div:last-child > div:not([data-testid=image-thumb]) { width: auto !important; }
 #main .copyable-text[data-wr-name] div:has(> div > [data-testid^=image-caption]) { padding: 2px 0 0 !important; }
 /* the hidden author header still reserves padding above media */
-#main [data-testid=msg-container] div:has(> div > [data-testid=author]):has(+ [data-testid=image-thumb]) { display: none !important; }
+#main [data-testid=msg-container] div:not([data-wr-head]):has(> div > [data-testid=author]):has(+ [data-testid=image-thumb]) { display: none !important; }
 /* media/captions without a prefix line up with the message column */
-#main [data-testid=msg-container]:not(:has([data-wr-name])) { padding-left: calc(var(--wc-time-col) + 8px) !important; }
+#main [data-testid=msg-container]:not(:has(.copyable-text[data-wr-name])) { padding-left: calc(var(--wc-time-col) + 8px) !important; }
+/* uncaptioned media: the author header becomes the "time  Name" line (set by compact.js) */
+#main [data-wr-head] {
+  display: flex !important;
+  column-gap: 8px;
+  padding: 1px 0 2px !important;
+  margin-left: calc(-8px - var(--wc-time-col)) !important;
+}
+#main [data-wr-head] > * { display: none !important; }
+
+/* hover actions: WhatsApp hangs forward/react off the bubble's right edge and
+   fades the menu chevron into the bubble color; with full-width rows both land
+   at the screen edge. Join them into one Discord-style pill on the row's first
+   line, in a right gutter that text never enters. */
+#main [data-testid=msg-container] { padding-right: var(--wc-gutter) !important; }
+#main [data-testid=msg-container] > div ~ div {
+  left: auto !important;
+  right: 40px !important;
+  top: 0 !important;
+  width: auto !important;
+  height: 22px !important;
+  margin: 0 !important;
+  padding: 0 2px 0 4px !important;
+  z-index: 201 !important; /* above the bubble wrapper's z-index 200, or it eats the clicks */
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--wc-raised) !important;
+  border-radius: 6px 0 0 6px !important;
+}
+#main [data-testid=msg-container] > div ~ div:not(:has([role=button])) { display: none !important; }
+#main [data-testid=msg-container] > div ~ div > * { padding: 0 !important; }
+#main [data-testid=msg-container] > div ~ div [role=button] { background: none !important; width: 22px !important; height: 22px !important; display: flex !important; align-items: center; justify-content: center; }
+#main [role=row]:not(:hover, :focus-within) [data-testid=msg-container] > div ~ div { opacity: 0; }
+#main div:has(> [data-testid=icon-down-context]) {
+  top: 0 !important;
+  right: calc(16px - var(--wc-gutter)) !important; /* positioned inside the bubble, which stops at the gutter */
+  width: 24px !important;
+  height: 22px !important;
+  background: var(--wc-raised) !important;
+  border-radius: 0 6px 6px 0 !important;
+}
+#main [data-testid=icon-down-context] { top: 2px !important; right: 2px !important; }
+/* popups anchored to the chevron (reaction bar) get a negative inline right */
+div[style*="right: -"]:has([role=dialog]) { right: 8px !important; }
 
 /* reactions sit under the text column */
-#main [data-testid=addon-bubble-container] { margin: 6px 0 2px calc(var(--wc-time-col) + 2px) !important; }
+#main [data-testid=addon-bubble-container] { left: 0 !important; margin: 6px 0 2px var(--wr-indent, calc(var(--wc-time-col) + 8px)) !important; }
 #main [data-testid=reaction-bubble] { transform: scale(.85); transform-origin: left top; }
 
 /* time/ticks live in the prefix; drop the bubble meta and its reserved spacer */
